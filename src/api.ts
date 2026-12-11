@@ -204,6 +204,7 @@ export interface Prefs {
   auto_skip?: boolean;
   /** List a show's episodes that aren't on disk (off unless turned on). */
   show_missing_episodes?: boolean;
+  play_from_continue?: boolean;
   subtitle_style?: { size?: string; color?: string; background?: string; position?: string };
 }
 
