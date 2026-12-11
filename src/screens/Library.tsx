@@ -11,7 +11,9 @@ import { t, tMaybe } from '../i18n';
 import type { Card } from '../lib/home';
 import { useNav } from '../lib/nav';
 import { VideoFolders } from './Folders';
-import { START } from './Home';
+import { openContinue, START } from './Home';
+import { prefs } from '../lib/store';
+import { ContinueRowContext } from '../components/Cards';
 
 // A library, as the Android app's LibraryContent and Plex's TV app: its name and tabs
 // (Recommended, its titles, Folders for home videos, Collections), then the chosen tab. The titles have the web's sort and
@@ -230,6 +232,7 @@ function recommendedTitle(row: RecommendedRow, lib: Library): string {
 }
 
 function RecommendedView({ rows, lib, onOpen }: { rows: RecommendedRow[]; lib: Library; onOpen: (it: Item) => void }) {
+  const nav = useNav();
   if (!rows.length) return <p className="muted page-note">{t('library.recommendedEmpty')}</p>;
   return (
     <Scroller className="library-body" pad={20}>
@@ -238,9 +241,14 @@ function RecommendedView({ rows, lib, onOpen }: { rows: RecommendedRow[]; lib: L
         const look = style === 'thumb' ? 'thumb' : style === 'arc' ? 'backdrop' : 'poster';
         return (
           <Shelf key={`${ri}:${row.type}:${row.name ?? ''}:${row.genre ?? ''}`} title={recommendedTitle(row, lib)} start={START}>
-            {row.items.map((it, i) => (
-              <MediaCard key={it.id} card={cardFor(it)} look={look} first={ri === 0 && i === 0} onClick={() => onOpen(it)} />
-            ))}
+            <ContinueRowContext.Provider value={row.type === 'continue'}>
+              {row.items.map((it, i) => (
+                <MediaCard key={it.id} card={cardFor(it)} look={look} first={ri === 0 && i === 0} onClick={() => {
+                  if (row.type === 'continue') void prefs().then((p) => openContinue(nav, it, p), () => onOpen(it));
+                  else onOpen(it);
+                }} />
+              ))}
+            </ContinueRowContext.Provider>
           </Shelf>
         );
       })}

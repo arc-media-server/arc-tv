@@ -1,3 +1,4 @@
+import { useNav } from '../lib/nav';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type Item, type MediaFile, type PlaylistRef } from '../api';
 import { t } from '../i18n';
@@ -151,6 +152,7 @@ function PlaylistPicker({ item, from, onClose }: { item: Item; from?: ClientRect
 }
 
 export function MoreMenu({ item, onMediaInfo, onPlayVersion, onClose, inContinue, queueEntry, rating = false }: { item: Item; rating?: boolean; onMediaInfo?: () => void; onPlayVersion?: () => void; onClose: () => void; inContinue?: boolean; queueEntry?: string }) {
+  const nav = useNav();
   // Star rating
   const [ratingOpen, setRatingOpen] = useState(false);
   const moves = useQueueMoves(queueEntry);
@@ -178,6 +180,7 @@ export function MoreMenu({ item, onMediaInfo, onPlayVersion, onClose, inContinue
       {queueable(item) && <PopoverItem icon="list" label={t('playlist.add')} onClick={() => setPicking(true)} />}
       {canTogether && queueable(item) && <PopoverItem icon="users" label={t('together.menu')} onClick={() => void togetherTarget(item).then((x) => { if (x) setInviting(x); else onClose(); })} />}
       {onPlayVersion && <PopoverItem icon="film" label={t('details.playVersion')} onClick={onPlayVersion} />}
+      {inContinue && <PopoverItem icon="info" label={t('action.viewDetails')} onClick={done(() => nav.open(item))} />}
       {inContinue && <PopoverItem icon="close" label={t('action.removeContinue')} onClick={done(() => void takeOffContinue(item))} />}
       {/* A card on the queue's row: arrange the queue, as the web player's queue list. */}
       {queueEntry && moves.earlier && <PopoverItem icon="arrowLeft" label={t('queue.moveEarlier')} onClick={done(() => void queueEdit(() => queues.move(queueEntry, -1)))} />}

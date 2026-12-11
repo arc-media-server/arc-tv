@@ -229,6 +229,7 @@
   "action.watched": "Watched",
   "action.watchlist": "Watchlist",
   "action.more": "More",
+  "action.viewDetails": "View Details",
   "action.removeContinue": "Remove from Continue Watching",
   "action.removeContinueFailed": "Couldn't remove it from Continue Watching.",
   "action.mediaInfo": "Media Info",

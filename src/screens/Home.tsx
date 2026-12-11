@@ -7,7 +7,7 @@ import { ContinueRowContext, MediaCard, Strip } from '../components/Cards';
 import { Scroller } from '../components/Scroller';
 import { Button, Container } from '../components/spot';
 import { formatRuntime, t } from '../i18n';
-import { episodeHeading, formatLabels, yearAndEdition } from '../lib/format';
+import { episodeHeading, formatLabels, resumeMs, yearAndEdition } from '../lib/format';
 import { cardFor, loadRow, resolveHomeRows, rowTitle, type Card, type RowSpec } from '../lib/home';
 import { useNav } from '../lib/nav';
 import { RoomCards, useRooms } from '../components/RoomsRow';
@@ -38,6 +38,14 @@ export function summaryMeta(it: Item): string[] {
     it.runtime_min ? formatRuntime(it.runtime_min) : '',
     (it.genres ?? []).slice(0, 2).join(', '),
   ];
+}
+
+export function openContinue(nav: ReturnType<typeof useNav>, item: Item, prefs: Prefs) {
+  if (prefs.play_from_continue && item.available !== false && (item.kind === 'movie' || item.kind === 'episode')) {
+    nav.play(item, resumeMs(item));
+  } else {
+    nav.open(item);
+  }
 }
 
 export function HomeContent({ prefs, libraries, visits, onReady }: { prefs: Prefs; libraries: Library[]; visits: number; onReady: () => void }) {
@@ -104,8 +112,9 @@ export function HomeContent({ prefs, libraries, visits, onReady }: { prefs: Pref
     );
   }
 
-  const open = (card: Card) => {
+  const open = (card: Card, inContinue: boolean) => {
     if (card.queueEntry) nav.play(card.item, card.item.user_data?.position_ms ?? 0, { entryId: card.queueEntry });
+    else if (inContinue) openContinue(nav, card.item, prefs);
     else nav.open(card.item);
   };
 
@@ -165,7 +174,7 @@ export function HomeContent({ prefs, libraries, visits, onReady }: { prefs: Pref
                         seasonPoster={spec.seasonPosters}
                         width={WIDTH[spec.style]}
                         first={card === firstCard}
-                        onClick={() => open(card)}
+                        onClick={() => open(card, spec.source.kind === 'continue')}
                         onFocus={() => onCardFocus(card)}
                       />
                     ))}
