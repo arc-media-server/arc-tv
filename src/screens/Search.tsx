@@ -4,27 +4,13 @@ import { cardFor, MediaCard, PersonCard, Shelf } from '../components/Cards';
 import { Scroller } from '../components/Scroller';
 import { SpotInput } from '../components/spot';
 import { Icon } from '../components/Icon';
-import type { Item } from '../api';
 import { t } from '../i18n';
 import { useNav } from '../lib/nav';
 import { START } from './Home';
 import { collectionCard } from './Library';
 import { Focusable } from '../components/spot';
 
-// Search, as the Apple TV app's (owner, 1 November): a glass field at the top (the TV's own
-// keyboard comes up on OK), and results as they're typed (once typing pauses): Top Results
-// (movies and shows together, as wide artwork cards), then People and Episodes.
-
-/** Movies and shows together, alternating, each list keeping Arc's best-first order. */
-function topResults(movies: Item[], shows: Item[]): Item[] {
-  const out: Item[] = [];
-  for (let i = 0; i < Math.max(movies.length, shows.length); i++) {
-    if (movies[i]) out.push(movies[i]);
-    if (shows[i]) out.push(shows[i]);
-  }
-  return out;
-}
-
+// Search with the remote's keyboard, with results as typing pauses.
 let lastQuery = '';
 
 export function SearchContent({ onReady, onGenre }: { onReady: () => void; onGenre: (g: GenreMatch) => void }) {
@@ -39,12 +25,12 @@ export function SearchContent({ onReady, onGenre }: { onReady: () => void; onGen
   useEffect(() => {
     lastQuery = text;
     const q = text.trim();
+    const n = ++asked.current;
     if (!q) {
       setResults(null);
       setError('');
       return;
     }
-    const n = ++asked.current;
     const timer = window.setTimeout(() => {
       api<SearchResults>(`/search?q=${enc(q)}`).then(
         (r) => { if (n === asked.current) { setResults(r); setError(''); } },
@@ -54,12 +40,15 @@ export function SearchContent({ onReady, onGenre }: { onReady: () => void; onGen
     return () => window.clearTimeout(timer);
   }, [text]);
 
-  const top = results ? topResults(results.movies ?? [], results.shows ?? []) : [];
+  const movies = { key: 'movies', title: t('search.movies'), items: results?.movies ?? [] };
+  const shows = { key: 'shows', title: t('search.shows'), items: results?.shows ?? [] };
+  const titles = (results?.top_title_kind === 'series' ? [shows, movies] : [movies, shows])
+    .filter((group) => group.items.length > 0);
   const people = results?.people ?? [];
   const episodes = results?.episodes ?? [];
   const collections = results?.collections ?? [];
   const genres = results?.genres ?? [];
-  const nothing = results && !top.length && !people.length && !episodes.length && !collections.length && !genres.length;
+  const nothing = results && !titles.length && !people.length && !episodes.length && !collections.length && !genres.length;
 
   return (
     <div className="search">
@@ -86,11 +75,11 @@ export function SearchContent({ onReady, onGenre }: { onReady: () => void; onGen
       {nothing && <p className="muted page-note">{t('search.empty', { q: text.trim() })}</p>}
       {results && !nothing && (
         <Scroller className="search-body" pad={20}>
-          {top.length > 0 && (
-            <Shelf title={t('search.top')} start={START}>
-              {top.map((it) => <MediaCard key={it.id} card={cardFor(it)} look="backdrop" width={400} onClick={() => nav.open(it)} />)}
+          {titles.map((group) => (
+            <Shelf key={group.key} title={group.title} start={START}>
+              {group.items.map((it) => <MediaCard key={it.id} card={cardFor(it)} look="poster" onClick={() => nav.open(it)} />)}
             </Shelf>
-          )}
+          ))}
           {people.length > 0 && (
             <Shelf title={t('search.people')} start={START}>
               {people.map((p) => <PersonCard key={p.id} name={p.name} image={p.image} sub={p.known_for} onClick={() => nav.person(p.id)} />)}
